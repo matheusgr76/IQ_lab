@@ -35,9 +35,10 @@ function genLetters(d){
     else if(d===4){const k=r(1,3),m=r(1,3),b=r(12,20);arr=Array.from({length:9},(_,i)=>i%2?b-m*(i>>1):s0+k*(i>>1))}
     else{const a=r(3,4),b=r(1,2);arr=[s0];for(let i=1;i<9;i++)arr.push(arr[i-1]+(i%2?a:-b))}
     if(arr.every(v=>v>=0&&v<26)){
-      const ans=arr.pop(),last=arr[arr.length-1];
-      const c=shuf([ans+1,ans-1,ans+2,ans-2,last+1,last-1,ans+3].filter(v=>v>=0&&v<26&&v!==ans));
-      return mcItem('FRI',d,txt(t('Letter series'),t('Which letter comes next?'))+`<p class="big mono" style="font-size:26px;line-height:1.5;min-height:0;margin-top:10px;letter-spacing:.05em">${arr.map(v=>LET[v]).join(' ')} ?</p>`,[ans,...c.slice(0,4)].map(v=>LET[v]),0,'grid3');
+      const full=arr.slice(),ans=arr.pop(),last=arr[arr.length-1];
+      const c=shuf([...new Set([ans+1,ans-1,ans+2,ans-2,last+1,last-1,ans+3,ans-3,ans+4].filter(v=>v>=0&&v<26&&v!==ans))]);
+      const it=mcItem('FRI',d,txt(t('Letter series'),t('Which letter comes next?'))+`<p class="big mono" style="font-size:26px;line-height:1.5;min-height:0;margin-top:10px;letter-spacing:.05em">${arr.map(v=>LET[v]).join(' ')} ?</p>`,[ans,...c.slice(0,4)].map(v=>LET[v]),0,'grid3');
+      it.tip=t('Gaps between letter positions: {0}',full.slice(1).map((v,i)=>v-full[i]).join(', '));return it;
     }
   }
   return genSeries(d);

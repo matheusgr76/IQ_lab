@@ -42,7 +42,10 @@ function genSeries(d){
   const arr=seriesGen(d),ans=arr[arr.length-1],shown=arr.slice(0,-1),last=shown[shown.length-1],dl=last-shown[shown.length-2];
   const c=[ans+1,ans-1,ans+2,ans-2,last+dl,last*2,ans+10,ans-10,ans+dl,last+1].filter(v=>v!==ans&&Math.abs(v)<5000);
   const opts=[ans,...shuf([...new Set(c)]).slice(0,4)];
-  return mcItem('FRI',d,txt(t('Number series'),t('Which number comes next?'))+`<p class="big mono" style="font-size:26px;line-height:1.5;min-height:0;margin-top:10px;letter-spacing:0">${shown.join(', ')}, ?</p>`,opts.map(String),0,'grid3');
+  const df=arr.slice(1).map((v,i)=>v-arr[i]),rt=arr[0]&&arr.every((v,i)=>!i||v===arr[i-1]*(arr[1]/arr[0]));
+  const tip=rt?t('Each term is ×{0} the one before.',arr[1]/arr[0]):new Set(df).size===1?t('Constant gap of {0}.',df[0]):t('Gaps between terms: {0}',df.join(', '));
+  const it=mcItem('FRI',d,txt(t('Number series'),t('Which number comes next?'))+`<p class="big mono" style="font-size:26px;line-height:1.5;min-height:0;margin-top:10px;letter-spacing:0">${shown.join(', ')}, ?</p>`,opts.map(String),0,'grid3');
+  it.tip=tip;return it;
 }
 
 /* ---------- Visual: matrix reasoning ---------- */
@@ -113,13 +116,13 @@ const PS_NORM={C:{m:.55,s:.15},S:{m:.5,s:.15}};
 
 /* ---------- Factory ---------- */
 function makeItem(s,used){const it=makeItem0(s,used),sh=CAL[s.dom+':'+s.kind];if(sh)it.b+=sh;if(!it.kind)it.kind=s.dom==='VCI'?(it.tagk||'Verbal'):(s.kind||'');return it}
-const KN={'VSI:M':'Matrix','VSI:R':'Rotation','FRI:S':'Number series','FRI:T':'Letter series','FRI:O':'Ordering','FRI:B':'Logic','WMI:F':'Digits forward','WMI:B':'Digits backward','WMI:L':'Letter-number','PSI:C':'Symbol coding','PSI:S':'Symbol search'};
+const KN={'VSI:M':'Matrix','VSI:R':'Rotation','FRI:S':'Number series','FRI:T':'Letter series','FRI:O':'Ordering','FRI:B':'Logic','FRI:G':'Number grid','FRI:U':'Odd one out','FRI:H':'Hidden rule','FRI:X':'Code','FRI:Y':'Syllogism','WMI:F':'Digits forward','WMI:B':'Digits backward','WMI:L':'Letter-number','PSI:C':'Symbol coding','PSI:S':'Symbol search'};
 const kname=(d,k)=>d==='VCI'?(k||'Verbal'):(KN[d+':'+k]||k||d);
 function makeItem0(s,used){
   switch(s.dom){
     case'VCI':return fromBank(LANG==='pt'?VERBAL_PT:VERBAL,s.d,used.v,'VCI',x=>x.t);
     case'VSI':return s.kind==='R'?genRot(s.d):genMatrix(s.d);
-    case'FRI':return s.kind==='B'?fromBank(LANG==='pt'?LOGIC_PT:LOGIC,s.d,used.l,'FRI',()=>'Logic'):s.kind==='O'?genOrder(s.d):s.kind==='T'?genLetters(s.d):genSeries(s.d);
+    case'FRI':return PACKGEN[s.kind]?PACKGEN[s.kind](s.d):s.kind==='B'?fromBank(LANG==='pt'?LOGIC_PT:LOGIC,s.d,used.l,'FRI',()=>'Logic'):s.kind==='O'?genOrder(s.d):s.kind==='T'?genLetters(s.d):genSeries(s.d);
     case'WMI':return genWM(s.kind,s.d);
     default:return{type:'speed',dom:'PSI',kind:s.kind,dur:s.dur};
   }

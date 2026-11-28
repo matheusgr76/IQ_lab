@@ -70,6 +70,20 @@ function nextPuzzle(P){
   const kind={VSI:pick(['M','R']),FRI:pick(['S','T','O','B']),WMI:pick(['F','B','L'])}[dom];
   return{dom,d,kind};
 }
+/* ---------- Training packs: one focus domain, own index, never touches Puzzle IQ or the full test ---------- */
+const PACK_KINDS={VCI:[],VSI:['M','R'],FRI:['S','T','O','B','G','U','H','X','Y'],WMI:['F','B','L'],PSI:['C','S']};
+const packState=dom=>{const K=Store.d.K||(Store.d.K={});return K[dom]||(K[dom]=Object.assign(newPuz(),{fam:{}}))};
+const packIQ=(P,dom)=>100+15*P.th[dom];
+function nextPack(P,dom){
+  if(dom==='PSI')return{dom,kind:pick(['C','S']),dur:15};
+  const tgt=P.th[dom]+(Math.random()-.5)*1.0;
+  let d=1,best=9;BL.forEach((b,k)=>{if(Math.abs(b-tgt)<best){best=Math.abs(b-tgt);d=k+1}});
+  const ks=PACK_KINDS[dom];if(!ks.length)return{dom,d};
+  // breadth first: families seen least, then weakest, come up more often
+  const w=ks.map(k=>{const f=(P.fam||{})[k]||[0,0];return(1/(1+f[0]/8))*(1.4-(f[0]?f[1]/f[0]:.5))});
+  let x=Math.random()*w.reduce((a,b)=>a+b),i=0;while(i<w.length-1&&x>w[i]){x-=w[i];i++}
+  return{dom,d,kind:ks[i]};
+}
 function puzUpdate(P,dom,b,c,score){
   const th=P.th[dom],p=c+(1-c)/(1+Math.exp(-A_DISC*(th-b))),before=puzIQ(P);
   const K=P.n[dom]<10?.45:P.n[dom]<30?.3:.2;

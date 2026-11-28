@@ -1,21 +1,22 @@
 // Persistence: private per-user cloud doc (db capability) with a localStorage mirror. The UI never waits on the cloud for more than a few seconds.
 const Store={d:null,ref:null,mode:'local',booted:false,late:false,noCloudWrite:false,_t:null,_busy:false,_again:false,
-  blank(){return{v:1,seen:[],L:[],P:newPuz(),F:[],set:{fb:true,show:true,tl:true,ts:1}}},
+  blank(){return{v:1,seen:[],L:[],P:newPuz(),K:{},F:[],set:{fb:true,show:true,tl:true,ts:1}}},
   norm(d){
     const b=this.blank();d=Object.assign(b,d||{});
     d.P=Object.assign(newPuz(),d.P||{});d.set=Object.assign(b.set,d.set||{});
-    if(!Array.isArray(d.F))d.F=[];if(!Array.isArray(d.seen))d.seen=[];
+    if(!d.K||typeof d.K!=='object')d.K={};if(!Array.isArray(d.F))d.F=[];if(!Array.isArray(d.seen))d.seen=[];
     return d;
   },
   importData(inc,how){
     inc=this.norm(inc);const cur=this.d;
     if(how==='replace'){inc.set=cur.set;this.d=inc;this.save();return}
     const P=inc.P.total>cur.P.total?inc.P:cur.P;
+    const K=Object.assign({},cur.K);for(const k in inc.K)if(!K[k]||(inc.K[k].total||0)>(K[k].total||0))K[k]=inc.K[k];
     const F=[...new Map([...cur.F,...inc.F].map(x=>[x.t,x])).values()].sort((a,b)=>a.t-b.t).slice(-150);
     const key=r=>r.join('|');
     const L=[...new Map([...(cur.L||[]),...(inc.L||[])].map(r=>[key(r),r])).values()].sort((a,b)=>a[0]-b[0]).slice(-4000);
     const seen=[...new Set([...(cur.seen||[]),...(inc.seen||[])])].slice(-400);
-    this.d=this.norm(Object.assign({},cur,{P,F,L,seen,set:cur.set}));this.save();
+    this.d=this.norm(Object.assign({},cur,{P,K,F,L,seen,set:cur.set}));this.save();
   },
   score(d){return(d.P.total||0)+d.F.length*50},
   initLocal(){

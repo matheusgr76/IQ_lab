@@ -20,13 +20,14 @@ Screenshots use simulated demo answers.
 | **Timers** | Per-question countdown in both modes. Time's up counts as a miss. Relaxed, Standard or Strict allowance |
 | **No memorising** | Most items are generated (matrices, mental rotation, number and letter series, ordering, digit span, symbol tasks). Static verbal and logic items are tracked as seen across both modes |
 | **Stats** | Radar chart (puzzles vs full test), puzzle IQ line, full-test bars with 95% range, per-domain table |
+| **Training packs** | One pack per domain on the Puzzles tab. Each pack has its own index and never changes Puzzle IQ or the Full test. Fluid has 5 extra rule families (number grid, odd one out, hidden rule, code, syllogism) and every pack answer shows the rule behind it. Breadth first: rarely seen families come up more often. New families are uncalibrated |
 | **Weak spots** | Per question type: answers, accuracy, average difficulty level, seconds, timeout rate. Plus a time-of-day split |
 | **Export / import** | JSON backup, CSV with one row per answer. Import from the Stats tab or More: merge into current data or replace it |
 | **Languages** | English and Brazilian Portuguese, switch with the EN / PT pill on Home or in More. First run follows the phone language. Portuguese verbal and logic items are new, written for PT, and not yet calibrated, so treat PT scores as rougher than EN |
 
 ## Install
 
-**Android (APK):** download [`releases/IQ-Lab-v1.2.apk`](releases/IQ-Lab-v1.2.apk), open it, allow installs from that source once. Works offline. Scores stay on the device. Uninstalling or clearing app data deletes them, so export now and then.
+**Android (APK):** download [`releases/IQ-Lab-v1.3.apk`](releases/IQ-Lab-v1.3.apk), open it, allow installs from that source once. Works offline. Scores stay on the device. Uninstalling or clearing app data deletes them, so export now and then.
 
 **Browser (any phone or computer, including iPhone):** open https://matheusgr76.github.io/IQ_lab/ and use "Add to Home screen" in the browser menu. Scores are saved in that browser's local storage. To run it locally, open `web/index.html`.
 

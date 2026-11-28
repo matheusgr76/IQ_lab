@@ -30,6 +30,9 @@ function newSession(mode){
 function saveSeen(){Store.d.seen=[...S.used.v,...S.used.l].slice(-400)}
 function startFull(){newSession('full');step()}
 function startPuzzle(){newSession('puz');step()}
+function startPack(dom){newSession('pack');S.pack=dom;step()}
+const curP=()=>S.mode==='pack'?packState(S.pack):Store.d.P;
+const shown=P=>S.mode==='pack'?packIQ(P,S.pack):puzIQ(P);
 
 function step(){
   clear();let spec;
@@ -37,7 +40,7 @@ function step(){
     if(S.i>=S.queue.length)return results();
     spec=S.queue[S.i];
     if(S.prev!==spec.dom){S.prev=spec.dom;S.pending=spec;return intro(spec.dom)}
-  }else spec=nextPuzzle(Store.d.P);
+  }else spec=S.mode==='pack'?nextPack(packState(S.pack),S.pack):nextPuzzle(Store.d.P);
   S.item=makeItem(spec,S.used);S.sel=null;draw();
 }
 function intro(id){
@@ -48,15 +51,15 @@ function intro(id){
 function hdr(){
   const d=S.item.dom;
   if(S.mode==='full')return`<div class="top"><button class="ic" data-a="quit" aria-label="${t('Quit')}">✕</button><div class="prog"><i style="width:${S.i/S.queue.length*100}%"></i></div><span class="chip">${d} ${S.i+1}/${S.queue.length}</span></div>`;
-  const P=Store.d.P;
-  return`<div class="top"><button class="ic" data-a="quit" aria-label="${t('Stop')}">✕</button><span class="chip">${d}</span><span class="mut small mono" style="flex:1;text-align:right">IQ ${puzIQ(P).toFixed(1)} · ${t('streak')} ${P.streak}</span></div>`;
+  const P=curP();
+  return`<div class="top"><button class="ic" data-a="quit" aria-label="${t('Stop')}">✕</button><span class="chip">${d}</span><span class="mut small mono" style="flex:1;text-align:right">${S.mode==='pack'?t('Pack'):'IQ'} ${shown(P).toFixed(1)} · ${t('streak')} ${P.streak}</span></div>`;
 }
 function draw(){S.timedOut=false;S.t_in=0;S.t_item=Date.now();const t=S.item.type;t==='mc'?drawMC():t==='wm'?drawWM():drawSpeed()}
 
 /* Per-answer log: [t,mode,dom,kind,level,ok,sec,timedOut,puzzleIQ,z,session] */
 function logAns(ok,iq,z,sec){
   const it=S.item,L=Store.d.L||(Store.d.L=[]),t0=it.type==='wm'&&S.t_in?S.t_in:S.t_item;
-  L.push([Math.round(Date.now()/1000),S.mode==='full'?'f':'p',it.dom,it.kind||'',it.d||0,ok?1:0,sec!=null?sec:+((Date.now()-t0)/1000).toFixed(1),S.timedOut?1:0,iq==null?'':iq,z==null?'':z,Math.round(S.t0/1000)]);
+  L.push([Math.round(Date.now()/1000),S.mode==='full'?'f':S.mode==='pack'?'k':'p',it.dom,it.kind||'',it.d||0,ok?1:0,sec!=null?sec:+((Date.now()-t0)/1000).toFixed(1),S.timedOut?1:0,iq==null?'':iq,z==null?'':z,Math.round(S.t0/1000)]);
   if(L.length>4000)L.splice(0,L.length-4000);
 }
 /* Resolve one answered item (mc / wm) */
@@ -66,19 +69,20 @@ function answered(ok){
   puzResolve(ok);
 }
 function puzResolve(ok,dIQ){
-  const it=S.item,P=Store.d.P;
-  if(dIQ===undefined)dIQ=puzUpdate(P,it.dom,it.b,it.c,ok?1:0);
+  const it=S.item,P=curP();
+  if(dIQ===undefined){const b0=shown(P);puzUpdate(P,it.dom,it.b,it.c,ok?1:0);dIQ=shown(P)-b0}
   P.total++;if(ok){P.right++;P.streak++;P.best=Math.max(P.best,P.streak)}else P.streak=0;
-  P.hist.push([Math.round(Date.now()/1000),+puzIQ(P).toFixed(1)]);
-  logAns(ok,+puzIQ(P).toFixed(1),it.type==='speed'?S.zlast:null,it.type==='speed'?it.dur:undefined);
+  if(S.mode==='pack'&&it.kind){const f=P.fam||(P.fam={}),r=f[it.kind]||(f[it.kind]=[0,0]);r[0]++;if(ok)r[1]++}
+  P.hist.push([Math.round(Date.now()/1000),+shown(P).toFixed(1)]);
+  logAns(ok,+shown(P).toFixed(1),it.type==='speed'?S.zlast:null,it.type==='speed'?it.dur:undefined);
   if(P.hist.length>800)P.hist.splice(0,P.hist.length-800);
   S.n++;S.gain+=dIQ;S.last={ok,dIQ,sec:(Date.now()-S.t_item)/1000};saveSeen();Store.save();
-  if(!Store.d.set.fb){step();return}
+  if(!Store.d.set.fb&&S.mode!=='pack'){step();return}
   if(it.type==='mc')drawMC(true);else fbCard();
 }
 function fbBlock(){
-  const L=S.last,P=Store.d.P;
-  return`<div class="card fb"><div class="d ${L.ok?'good':'miss'}">${sgn(L.dIQ)}</div><h2>${t(S.item.type==='speed'?(L.ok?'Faster than typical':'Slower than typical'):L.ok?'Correct':S.timedOut?'Time’s up':'Incorrect')}</h2><p class="mut">${L.sec.toFixed(0)} s · ${t('Puzzle IQ')} <b class="mono" style="color:var(--ink)">${puzIQ(P).toFixed(1)}</b> · ${t('streak')} ${P.streak}</p></div>`;
+  const L=S.last,P=curP();
+  return`<div class="card fb"><div class="d ${L.ok?'good':'miss'}">${sgn(L.dIQ)}</div><h2>${t(S.item.type==='speed'?(L.ok?'Faster than typical':'Slower than typical'):L.ok?'Correct':S.timedOut?'Time’s up':'Incorrect')}</h2><p class="mut">${L.sec.toFixed(0)} s · ${S.mode==='pack'?t('Pack index'):t('Puzzle IQ')} <b class="mono" style="color:var(--ink)">${shown(P).toFixed(1)}</b> · ${t('streak')} ${P.streak}</p></div>`;
 }
 const fbFoot=()=>foot(`<button class="btn" style="flex:1" data-a="stop">${t('Stop')}</button><button class="btn pri" style="flex:2" data-a="adv">${t('Next puzzle')}</button>`);
 function fbCard(){set(hdr()+fbBlock()+fbFoot())}
@@ -88,7 +92,7 @@ function drawMC(fb){
   const it=S.item,cls=it.layout==='list'?'':it.layout;
   const o=it.opts.map((h,i)=>{let c='opt';if(fb){if(i===it.a&&(S.sel===i||Store.d.set.show))c+=' right';else if(i===S.sel)c+=' wrong'}else if(i===S.sel)c+=' sel';return`<button class="${c}" ${fb?'disabled':`data-a="opt" data-i="${i}"`}>${h}</button>`}).join('');
   const sec=limitFor(it),tm=!fb&&timed();
-  set(hdr()+(tm?clk(sec):'')+`<div class="card">${it.stim}</div><div class="opts ${cls}">${o}</div>`+(fb?fbBlock()+fbFoot():foot(`<button class="btn pri" id="nx" data-a="next" ${S.sel===null?'disabled':''}>${t(S.mode==='puz'?'Submit':'Next')}</button>`)));
+  set(hdr()+(tm?clk(sec):'')+`<div class="card">${it.stim}</div>${fb&&it.tip?`<p class="tip">${it.tip}</p>`:''}<div class="opts ${cls}">${o}</div>`+(fb?fbBlock()+fbFoot():foot(`<button class="btn pri" id="nx" data-a="next" ${S.sel===null?'disabled':''}>${t(S.mode!=='full'?'Submit':'Next')}</button>`)));
   if(tm)startClock(sec,()=>answered(S.sel!==null&&S.sel===it.a));
 }
 
@@ -141,8 +145,8 @@ function speedDone(){
   const it=S.item,n=PS_NORM[it.kind],net=S.c-S.w,z=clamp((net-n.m*it.dur)/(n.s*it.dur),-3,3);
   S.zlast=+z.toFixed(2);
   if(S.mode==='full'){S.rec.PSI.direct.push({z,se:1.3});logAns(z>=0,null,S.zlast,it.dur);S.n++;S.i++;step();return}
-  const P=Store.d.P,before=puzIQ(P);P.th.PSI=clamp(P.th.PSI+.25*(z-P.th.PSI),-3.5,3.5);P.n.PSI++;
-  puzResolve(z>=0,puzIQ(P)-before);
+  const P=curP(),before=shown(P);P.th.PSI=clamp(P.th.PSI+.25*(z-P.th.PSI),-3.5,3.5);P.n.PSI++;
+  puzResolve(z>=0,shown(P)-before);
 }
 
 /* ---- full-test results ---- */
@@ -166,6 +170,7 @@ function results(){
 const sheet=h=>document.body.insertAdjacentHTML('beforeend',`<div class="sheet" id="sh"><div class="card">${h}</div></div>`);
 const closeSheet=()=>{const s=document.getElementById('sh');if(s)s.remove()};
 Object.assign(A,{
+  pack(el){startPack(el.dataset.d)},
   begin(){S.item=makeItem(S.pending,S.used);S.sel=null;draw()},
   opt(t){S.sel=+t.dataset.i;document.querySelectorAll('.opt').forEach((o,i)=>o.classList.toggle('sel',i===S.sel));document.getElementById('nx').disabled=false},
   next(){if(S.sel!==null)answered(S.sel===S.item.a)},
@@ -176,7 +181,7 @@ Object.assign(A,{
   spgo:speedRun,
   tap(t){const k=+t.dataset.k,it=S.item;let ok;if(it.kind==='C')ok=S.perm[k-1]===S.cur;else ok=(k===1)===S.has;ok?S.c++:S.w++;trial()},
   adv:step,
-  quit(){if(S&&S.clk)S.clk.pause=Date.now();sheet(S.mode==='puz'?`<h3>${t('Stop here?')}</h3><p class="mut small">${t('Your puzzle IQ is saved after every answer.')}</p><button class="btn pri" data-a="stop">${t('Stop')}</button><button class="btn" data-a="keep">${t('Keep going')}</button>`:`<h3>${t('Leave the full test?')}</h3><p class="mut small">${t('Your answers so far will be lost.')}</p><button class="btn" data-a="keep">${t('Keep going')}</button><button class="btn pri" data-a="leave">${t('Leave')}</button>`)},
+  quit(){if(S&&S.clk)S.clk.pause=Date.now();sheet(S.mode!=='full'?`<h3>${t('Stop here?')}</h3><p class="mut small">${t('Your puzzle IQ is saved after every answer.')}</p><button class="btn pri" data-a="stop">${t('Stop')}</button><button class="btn" data-a="keep">${t('Keep going')}</button>`:`<h3>${t('Leave the full test?')}</h3><p class="mut small">${t('Your answers so far will be lost.')}</p><button class="btn" data-a="keep">${t('Keep going')}</button><button class="btn pri" data-a="leave">${t('Leave')}</button>`)},
   keep(){closeSheet();if(S&&S.clk&&S.clk.pause){S.clk.end+=Date.now()-S.clk.pause;S.clk.pause=0}},
   stop(){closeSheet();clear();const g=S.gain,n=S.n;S=null;go('puz',{n,g})},
   leave(){closeSheet();clear();S=null;go('test')},

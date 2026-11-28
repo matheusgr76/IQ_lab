@@ -38,7 +38,10 @@ function pagePuz(o){
   `<div class="card"><div class="stat3"><div><span>${t('Puzzle IQ')}</span><b class="mono">${puzIQ(P).toFixed(0)}</b></div><div><span>${t('Played')}</span><b class="mono">${P.total}</b></div><div><span>${t('Solved')}</span><b class="mono">${pct}%</b></div></div>
   <div style="padding:10px 6px">${radarSVG([{vals:pVals(),color:'var(--rad)'}])}</div></div>
   <p class="small mut">${t('Right answers raise your IQ, wrong or timed-out ones lower it. Hard puzzles move it more. Do one or as many as you like; it saves after every answer.')}</p>
-  <button class="btn pri" data-a="startpuz">${t('Start puzzle')}</button>`);
+  <button class="btn pri" data-a="startpuz">${t('Start puzzle')}</button>
+  <div class="sec">${t('Training packs')}</div>
+  <p class="small mut">${t('Practise one domain only. A pack has its own index and never changes your Puzzle IQ or Full test. After every answer you see the rule.')}</p>
+  ${DOM.map(d=>{const K=(Store.d.K||{})[d.id],n=K?K.total:0,acc=n?Math.round(K.right/n*100):0,extra=d.id==='FRI'?t('+5 extra rule families'):t('Core items'),sub=n?t('{0} answered · {1}% solved',n,acc):extra;return`<button class="pk" data-a="pack" data-d="${d.id}"><span class="dot" style="background:${d.col}"></span><span style="flex:1"><b>${d.name}</b><span class="small mut" style="display:block">${sub}${n&&d.id==='FRI'?' · '+extra:''}</span></span><span class="mono">${n?packIQ(K,d.id).toFixed(0):'›'}</span></button>`}).join('')}`);
 }
 function pageTest(){
   const F=Store.d.F,f=lastF();
@@ -61,11 +64,15 @@ function weakHTML(s){
   return`<div class="sec">${t('Weak spots')}</div><div class="card" style="padding:6px 12px"><table><tr><th>${t('Type')}</th><th>n</th><th>${t('Acc')}</th><th>${t('Lvl')}</th><th>${t('Time')}</th><th>${t('Out')}</th></tr>${body}</table><p class="small mut" style="padding:4px 4px 8px">${t('Weakest first. Lvl is the average difficulty (1–5); in Puzzles, accuracy stays near 60% by design, so read Lvl. Faded rows have fewer than 5 answers.')}</p></div>
   <div class="sec">${t('Time of day')}</div><div class="card" style="padding:6px 12px"><table><tr><th>${t('When')}</th><th>n</th><th>${t('Acc')}</th><th>${t('Time')}</th></tr>${tod}</table><p class="small mut" style="padding:4px 4px 8px">${t('Excludes speed tasks. Compare only when both rows have 30+ answers.')}</p></div>`;
 }
+function packStats(){
+  const K=Store.d.K||{},rows=DOM.filter(d=>K[d.id]&&K[d.id].total).map(d=>{const k=K[d.id];return`<tr><td>${d.name}</td><td class="mono">${k.total}</td><td class="mono">${Math.round(100*k.right/k.total)}%</td><td class="mono">${packIQ(k,d.id).toFixed(0)}</td></tr>`}).join('');
+  return`<div class="sec">${t('Training packs')}</div><div class="card" style="padding:6px 16px">${rows?`<table><tr><th>${t('Pack')}</th><th>n</th><th>${t('Acc')}</th><th>${t('Index')}</th></tr>${rows}</table><p class="small mut" style="padding:4px 0 8px">${t('Pack index is separate from Puzzle IQ. It tracks your level inside that one domain.')}</p>`:`<p class="small mut" style="padding:8px 0">${t('Pick a pack on the Puzzles tab to start.')}</p>`}</div>`;
+}
 function csvText(){
   const q=v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v,pad=n=>String(n).padStart(2,'0');
   const H=['datetime','mode','session','domain','type','level','correct','seconds','timed_out','puzzle_iq_after','speed_z'];
   const rows=(Store.d.L||[]).map(r=>{const d=new Date(r[0]*1000),ses=new Date(r[10]*1000);
-    return[`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,r[1]==='f'?'full':'puzzle',`${ses.getFullYear()}-${pad(ses.getMonth()+1)}-${pad(ses.getDate())} ${pad(ses.getHours())}:${pad(ses.getMinutes())}`,r[2],kname(r[2],r[3]),r[4]||'',r[5],r[6],r[7],r[8],r[9]].map(q).join(',')});
+    return[`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,r[1]==='f'?'full':r[1]==='k'?'pack':'puzzle',`${ses.getFullYear()}-${pad(ses.getMonth()+1)}-${pad(ses.getDate())} ${pad(ses.getHours())}:${pad(ses.getMinutes())}`,r[2],kname(r[2],r[3]),r[4]||'',r[5],r[6],r[7],r[8],r[9]].map(q).join(',')});
   return[H.join(',')].concat(rows).join('\n');
 }
 function copyTxt(b,txt,done){const fb=()=>{try{const t=document.createElement('textarea');t.value=txt;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();const ok=document.execCommand('copy');t.remove();b.textContent=ok?done:t('Blocked')}catch(e){b.textContent=t('Blocked')}};try{navigator.clipboard.writeText(txt).then(()=>{b.textContent=done},fb)}catch(e){fb()}}
@@ -81,6 +88,7 @@ function pageStats(){
   <div class="sec">${t('Full test scores')}</div><div class="card" style="padding:14px 10px">${barsSVG(bars)}<p class="small mut" style="text-align:center">${t('Bars: FSIQ. Whiskers: 95% range.')}</p></div>
   ${weakHTML(s)}
   <div class="sec">${t('By domain')}</div><div class="card" style="padding:6px 16px"><table><tr><th>${t('Domain')}</th><th>${t('Puzzle')}</th><th>${t('Full')}</th></tr>${DOM.map((d,i)=>`<tr><td>${d.name}</td><td class="mono">${pv[i]==null?'–':Math.round(pv[i])}</td><td class="mono">${fv[i]==null?'–':Math.round(fv[i])}</td></tr>`).join('')}</table></div>
+  ${packStats()}
   <div class="sec">${t('Your data')}</div><div class="card" style="padding:14px 16px"><p class="small mut" style="margin-bottom:12px">${t('Bring in results exported from IQ Lab, from this or another phone.')}</p><button class="btn" data-a="imp">${t('Import previous results')}</button></div>`);
 }
 function pageMore(){
